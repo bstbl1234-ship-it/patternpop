@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>PatternPop</title>
 <style>
 :root{--ink:#1c1d1f;--ink2:#6b6f76;--line:rgba(0,0,0,.08);--acc:#2f5d3a;--tb:52px}
@@ -383,6 +384,28 @@ body{font-size:13px}
 .sizebar input::-webkit-inner-spin-button{display:none}
 .sizebar input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--acc1)}
 .sizebar .ib.acc{width:36px;height:34px;padding:0}
+
+/* v8.5 mobile fixes */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,.tile,.dicon,.pt{-webkit-tap-highlight-color:transparent}
+.taskbar{padding-bottom:env(safe-area-inset-bottom);height:calc(var(--tb) + env(safe-area-inset-bottom))}
+.tile .tbi{position:relative;display:inline-block;line-height:0;max-width:100%}
+.tile .tbi>.x{top:-7px;right:-7px}
+.tile .tbi>.x.r{right:21px}
+.ed.narrow{grid-template-rows:46% 1fr}
+@media (max-width:760px){
+  input[type=number],input[type=text]{font-size:16px!important}
+  .home{flex-wrap:nowrap;gap:12px;padding:16px 10px}
+  .choice{padding:6px;min-width:0;flex:1 1 0}
+  .choice .tb{height:auto}
+  .choice canvas{width:100%!important;height:auto!important;max-height:52vh;object-fit:contain}
+  .desk{top:calc(10px + env(safe-area-inset-top))}
+  .win.max .wt{padding-top:env(safe-area-inset-top);height:calc(48px + env(safe-area-inset-top))}
+}
+
+.tile .tbi{max-height:var(--th,110px)}
+.tile .tbi>canvas,.tile .tbi>img{max-height:var(--th,110px)!important;max-width:100%;width:auto;height:auto}
+.scroll>.grid{padding-top:8px}
 </style>
 </head>
 <body>
@@ -1328,7 +1351,7 @@ function renderTasks(){const h=$('#tasks');h.innerHTML='';const top=topWin();Obj
 window.addEventListener('resize',()=>{Object.values(WN).forEach(w=>{const b=w.el;if(b.classList.contains('max')||isMobile()){maxWin(w.id,true);}else{b.style.left=clamp(b.offsetLeft,-b.offsetWidth+120,innerWidth-120)+'px';b.style.top=clamp(b.offsetTop,0,innerHeight-tbH()-42)+'px';}});});
 
 /* ================= small UI pieces ================= */
-function tile(content,label,on,onclick,extra){const t=el('button',{class:'tile'+(on?' on':'')},el('div',{class:'tb'},content),label||'');t.onclick=onclick;if(extra)extra(t);return t;}
+function tile(content,label,on,onclick,extra){const tbi=el('span',{class:'tbi'},content);const t=el('button',{class:'tile'+(on?' on':'')},el('div',{class:'tb'},tbi),label||'');t.onclick=onclick;if(extra)extra(t);t.querySelectorAll(':scope>.x').forEach(x=>tbi.append(x));return t;}
 function fld(label,obj,key,min,max,unit,onIn,onCh){const v=el('b',{},Math.round(obj[key])+(unit||''));const r=el('input',{type:'range',min,max,value:obj[key]});const row=el('div',{class:'fld'},el('span',{},label),r,v);
   const fill=()=>r.style.setProperty('--p',((r.value-min)/(max-min)*100).toFixed(1)+'%');fill();let lt=0;
   r.oninput=()=>{obj[key]=+r.value;v.textContent=r.value+(unit||'');fill();row.classList.add('live');clearTimeout(lt);lt=setTimeout(()=>row.classList.remove('live'),900);onIn();};r.onchange=onCh;r.addEventListener('pointerdown',()=>row.classList.add('live'));return row;}
@@ -1474,8 +1497,8 @@ function buildWall(body){const sc=el('div',{class:'scroll'});const g=el('div',{c
   if(ST.mode||hist.length>1){const wl={type:'design',mode:ST.mode||'pattern',pat:clone(ST.pat),frm:clone(ST.frm)};if(!same(wl))g.append(tile(wallThumb(wl),'',false,()=>setWall(wl)));}
   const xBtn=(t,fn,title)=>{const x=el('button',{class:'x',title:title||'지우기'});x.append(svg('trash'));x.onclick=e=>{e.stopPropagation();fn();};t.append(x);};
   if(WALL.type==='photo'||(WALL.type==='design'&&!WALL.fromEditor))g.append(tile(wallThumb(WALL),'',true,()=>{},t=>xBtn(t,()=>{setWall({type:'default',i:0});blip(400);},'지우기')));
-  const[aw,ah]=thumbDims(120,160,innerWidth,innerHeight);g.append(addTile(aw,ah,pickWallPhoto));sc.append(g);body.append(sc);
-  Store.list().then(all=>{const items=all.filter(x=>!x.trash&&x.kind!=='wall');if(!items.length)return;const g2=el('div',{class:'grid'});g2.style.setProperty('--cw','120px');g2.style.setProperty('--th','100px');
+  const[aw,ah]=thumbDims(120,160,innerWidth,innerHeight);g.style.setProperty('--th',ah+'px');g.append(addTile(aw,ah,pickWallPhoto));sc.append(g);body.append(sc);
+  Store.list().then(all=>{const items=all.filter(x=>!x.trash&&x.kind!=='wall');if(!items.length)return;const g2=el('div',{class:'grid'});g2.style.setProperty('--cw','120px');g2.style.setProperty('--th',thumbDims(120,160,innerWidth,innerHeight)[1]+'px');
     items.forEach(it=>{const o=JSON.parse(it.state);const wl={type:'design',mode:o.mode,pat:o.pat,frm:o.frm};(o.images||[]).forEach(im=>{if(!ST.images.find(x=>x.id===im.id)){ST.images.push(im);getImg(im.src);}});g2.append(tile(el('img',{src:it.thumb,class:it.kind==='frame'?'chk':''}),'',false,()=>setWall(wl),t=>xBtn(t,()=>trashItem(it),'휴지통으로')));});
     sc.append(el('div',{class:'gap'}),g2);});}
 
