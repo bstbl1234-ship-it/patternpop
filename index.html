@@ -1351,14 +1351,17 @@ function openWin(id,title,iconName,build,o={}){let w=WN[id];if(w){w.el.classList
     const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);}));
   w.render();focusWin(id);renderTasks();blip(660);return w;}
 const tbH=()=>$('#taskbar').offsetHeight||52;
-function focusWin(id){const w=WN[id];if(!w)return;w.el.style.zIndex=++Z;Object.values(WN).forEach(x=>x.el.classList.toggle('blur',x!==w));renderTasks();}
+function focusWin(id){const w=WN[id];if(!w)return;if(topWin()===w&&+w.el.style.zIndex===Z&&!w.el.classList.contains('blur'))return;w.el.style.zIndex=++Z;Object.values(WN).forEach(x=>{if(x.el.classList.contains('blur')!==(x!==w))x.el.classList.toggle('blur',x!==w);});renderTasks();}
 function minWin(id){const w=WN[id];if(!w)return;w.el.classList.add('min');renderTasks();}
 function maxWin(id,force){const w=WN[id],b=w.el;if(b.classList.contains('max')&&!force){if(isMobile())return;b.classList.remove('max');Object.assign(b.style,w.prev);}else{if(!b.classList.contains('max'))w.prev={left:b.style.left,top:b.style.top,width:b.style.width,height:b.style.height};b.classList.add('max');Object.assign(b.style,{left:'0px',top:'0px',width:innerWidth+'px',height:(innerHeight-tbH())+'px'});}}
 function closeWin(id){const w=WN[id];if(!w)return;w.el.remove();delete WN[id];renderTasks();}
 function refreshApp(id){if(WN[id])WN[id].render();}
 function topWin(){let t=null;Object.values(WN).forEach(w=>{if(!w.el.classList.contains('min')&&(!t||+w.el.style.zIndex>+t.el.style.zIndex))t=w;});return t;}
-function renderTasks(){const h=$('#tasks');h.innerHTML='';const top=topWin();Object.values(WN).forEach(w=>{const b=el('button',{class:'tbtn'+(w===top?' on':'')});b.append(icoBox(w.icon,w.icon==='app'),el('span',{},w.title));
-  b.onclick=()=>{if(w.el.classList.contains('min')){w.el.classList.remove('min');focusWin(w.id);}else if(w===topWin())minWin(w.id);else focusWin(w.id);};h.append(b);});}
+function renderTasks(){const h=$('#tasks');const top=topWin();const want=Object.values(WN);
+  [...h.children].forEach(b=>{if(!WN[b.dataset.id])b.remove();});
+  want.forEach(w=>{let b=h.querySelector(`[data-id="${w.id}"]`);if(!b){b=el('button',{class:'tbtn','data-id':w.id});b.append(icoBox(w.icon,w.icon==='app'),el('span',{},w.title));
+      b.onclick=()=>{if(w.el.classList.contains('min')){w.el.classList.remove('min');focusWin(w.id);}else if(w===topWin())minWin(w.id);else focusWin(w.id);};h.append(b);}
+    const on=w===top;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);});}
 window.addEventListener('resize',()=>{Object.values(WN).forEach(w=>{const b=w.el;if(b.classList.contains('max')||isMobile()){maxWin(w.id,true);}else{b.style.left=clamp(b.offsetLeft,-b.offsetWidth+120,innerWidth-120)+'px';b.style.top=clamp(b.offsetTop,0,innerHeight-tbH()-42)+'px';}});});
 
 /* ================= small UI pieces ================= */
