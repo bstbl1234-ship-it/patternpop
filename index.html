@@ -417,6 +417,27 @@ button,.tile,.dicon,.pt{-webkit-tap-highlight-color:transparent}
   .desk .ico svg{width:28px;height:28px}
   .dicon .lb{font-size:12px;font-weight:500;color:var(--ink);text-shadow:0 0 6px rgba(255,255,255,.9),0 0 2px rgba(255,255,255,.9);display:block;white-space:nowrap}
 }
+
+/* v8.9 touch review */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+img,canvas{-webkit-user-drag:none;-webkit-touch-callout:none}
+.scroll,.clist,.lrow{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.fld input[type=range]{touch-action:none;-webkit-appearance:none;appearance:none;background:transparent}
+@media (hover:none){
+  .fld{grid-template-columns:74px 1fr 40px;margin-bottom:24px}
+  .fld input[type=range]{height:40px}
+  .fld input[type=range]::-webkit-slider-runnable-track{height:8px}
+  .fld input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-10px}
+  .tabs button{padding:10px 13px}
+  .pal{padding:9px 8px}
+  .tile .x{width:30px;height:30px}.tile .x svg{width:14px;height:14px}
+  .tile .tbi>.x{top:-10px;right:-10px}.tile .tbi>.x.r{right:26px}
+  .lacts .ib{width:38px;height:38px}
+  .chip.dotn{width:56px;height:42px}.chipc{width:48px;height:48px}
+  .sw label{width:34px;height:34px}
+  .wb.x{width:42px;height:42px}
+}
 </style>
 </head>
 <body>
@@ -1368,7 +1389,7 @@ window.addEventListener('resize',()=>{Object.values(WN).forEach(w=>{const b=w.el
 function tile(content,label,on,onclick,extra){const tbi=el('span',{class:'tbi'},content);const t=el('div',{class:'tile'+(on?' on':''),role:'button',tabindex:0},el('div',{class:'tb'},tbi),label||'');t.onclick=onclick;t.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===t){e.preventDefault();t.click();}};if(extra)extra(t);t.querySelectorAll(':scope>.x').forEach(x=>tbi.append(x));return t;}
 function fld(label,obj,key,min,max,unit,onIn,onCh){const v=el('b',{},Math.round(obj[key])+(unit||''));const r=el('input',{type:'range',min,max,value:obj[key]});const row=el('div',{class:'fld'},el('span',{},label),r,v);
   const fill=()=>r.style.setProperty('--p',((r.value-min)/(max-min)*100).toFixed(1)+'%');fill();let lt=0;
-  r.oninput=()=>{obj[key]=+r.value;v.textContent=r.value+(unit||'');fill();row.classList.add('live');clearTimeout(lt);lt=setTimeout(()=>row.classList.remove('live'),900);onIn();};r.onchange=onCh;r.addEventListener('pointerdown',()=>row.classList.add('live'));return row;}
+  r.oninput=()=>{obj[key]=+r.value;v.textContent=r.value+(unit||'');fill();row.classList.add('live');clearTimeout(lt);lt=setTimeout(()=>row.classList.remove('live'),900);onIn();};r.onchange=onCh;r.addEventListener('pointerdown',()=>row.classList.add('live'));touchRange(r);return row;}
 function seg(opts,cur,fn){const s=el('div',{class:'seg'});opts.forEach(([v,l])=>{const b=el('button',{class:v===cur?'on':''},l);b.onclick=()=>fn(v);s.append(b);});return s;}
 function ibtn(n,title,fn,cls){const b=el('button',{class:'ib '+(cls||''),title});b.append(svg(n));b.onclick=fn;return b;}
 function flashDev(){const d=$('#cv')&&$('#cv').parentElement;if(!d)return;d.classList.remove('flash');void d.offsetWidth;d.classList.add('flash');}
@@ -1612,7 +1633,7 @@ function buildDesk(){const d=$('#desk');APPS.filter(a=>a.id!=='photos').forEach(
   $('#startBtn').onclick=e=>{e.stopPropagation();blip(600);L.classList.toggle('on');};document.addEventListener('click',e=>{if(!e.target.closest('#launcher,#startBtn'))L.classList.remove('on');});
   const ctx=el('div',{class:'ctxm'});document.body.append(ctx);const hide=()=>ctx.classList.remove('on');
   const show=(x,y)=>{ctx.innerHTML='';[['배경화면',APPS[2].open],['화면 크기',APPS[4].open],['PatternPop',APPS[0].open]].forEach(([t,fn])=>{const c=el('div',{class:'ci'},t);c.onclick=()=>{hide();fn();};ctx.append(c);});ctx.style.left=Math.min(x,innerWidth-200)+'px';ctx.style.top=Math.min(y,innerHeight-140)+'px';ctx.classList.add('on');};
-  document.addEventListener('contextmenu',e=>{if(e.target.closest('.win,.taskbar,.launcher,#pick,#intro,#power,input'))return;e.preventDefault();show(e.clientX,e.clientY);});document.addEventListener('mousedown',e=>{if(!e.target.closest('.ctxm'))hide();});}
+  document.addEventListener('contextmenu',e=>{if(isTouch()){e.preventDefault();return;}if(e.target.closest('.win,.taskbar,.launcher,#pick,#intro,#power,input'))return;e.preventDefault();show(e.clientX,e.clientY);});document.addEventListener('mousedown',e=>{if(!e.target.closest('.ctxm'))hide();});}
 function tick(){const d=new Date();$('#clock').innerHTML=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}<br>${d.getMonth()+1}/${d.getDate()}`;}setInterval(tick,20000);tick();
 let wT=0;window.addEventListener('resize',()=>{clearTimeout(wT);wT=setTimeout(()=>{applyWall();layoutPick();},300);scheduleRender();});
 document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&ST.mode){e.preventDefault();e.shiftKey?redo():undo();}});
@@ -1682,6 +1703,19 @@ function openCustom(){if($('.cdlg'))return;blip(700);const bd=el('div',{class:'c
     g.items.forEach(([n,w,h])=>{const k=Math.min(30/w,34/h);const b=el('button',{class:'cdev'},el('i',{style:`width:${Math.max(6,w*k)}px;height:${Math.max(6,h*k)}px`}),el('span',{},n),el('small',{},`${w}×${h}`));
       b.onclick=()=>{close();start(n,w,h);};grid.append(b);});list.append(el('h4',{},name),grid);});
   box.append(x,row,list);bd.append(box);$('#pick').append(bd);setTimeout(()=>wI.focus({preventScroll:true}),60);}
+
+/* ================= mobile touch helpers ================= */
+function touchRange(r){r.addEventListener('touchstart',e=>{e.preventDefault();},{passive:false});
+  let id=null;const set=e=>{const b=r.getBoundingClientRect(),th=26,min=+r.min,max=+r.max;const t=clamp((e.clientX-b.left-th/2)/Math.max(1,b.width-th),0,1);const v=Math.round(min+t*(max-min));if(+r.value!==v){r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}));}};
+  r.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();id=e.pointerId;try{r.setPointerCapture(id);}catch(_){}set(e);});
+  r.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.preventDefault();set(e);});
+  const end=e=>{if(e.pointerId!==id)return;id=null;r.dispatchEvent(new Event('change',{bubbles:true}));};r.addEventListener('pointerup',end);r.addEventListener('pointercancel',end);}
+/* a touch that scrolled a list or moved the finger is not a tap */
+(function(){let T=null;const scrollers=el=>{const a=[];for(let n=el;n&&n!==document;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1||n.scrollWidth>n.clientWidth+1)a.push([n,n.scrollTop,n.scrollLeft]);}return a;};
+  document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){T=null;return;}T={x:e.clientX,y:e.clientY,d:0,s:scrollers(e.target),t:Date.now()};},true);
+  document.addEventListener('pointermove',e=>{if(!T||e.pointerType==='mouse')return;T.d=Math.max(T.d,Math.hypot(e.clientX-T.x,e.clientY-T.y));},true);
+  document.addEventListener('click',e=>{if(!T)return;const t=T;T=null;if(Date.now()-t.t>1500)return;if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+    const scrolled=t.s.some(([n,st,sl])=>Math.abs(n.scrollTop-st)>3||Math.abs(n.scrollLeft-sl)>3);if(t.d>10||scrolled){e.stopPropagation();e.preventDefault();}},true);})();
 
 </script>
 </body>
